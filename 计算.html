@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Atunus TradePro - 外贸智能报价系统</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #0f172a;
+            color: #e2e8f0;
+        }
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(148, 163, 184, 0.1);
+        }
+        .gradient-text {
+            background: linear-gradient(135deg, #60a5fa 0%, #a78bfa 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .input-field {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            transition: all 0.3s ease;
+        }
+        .input-field:focus {
+            border-color: #60a5fa;
+            box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.1);
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+            transition: all 0.3s ease;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px -5px rgba(59, 130, 246, 0.4);
+        }
+        .mode-btn {
+            transition: all 0.3s ease;
+        }
+        .mode-btn.active {
+            background: rgba(59, 130, 246, 0.2);
+            border-color: #60a5fa;
+            color: #60a5fa;
+        }
+        .sample-card {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .sample-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3);
+            border-color: rgba(96, 165, 250, 0.3);
+        }
+        .tab-active {
+            background: rgba(59, 130, 246, 0.2);
+            color: #60a5fa;
+            border-bottom: 2px solid #60a5fa;
+        }
+        .slide-in {
+            animation: slideIn 0.4s ease-out;
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .calculation-mode {
+            display: none;
+        }
+        .calculation-mode.active {
+            display: block;
+        }
+        .package-row {
+            transition: all 0.3s ease;
+        }
+        .package-row:hover {
+            background: rgba(59, 130, 246, 0.05);
+        }
+        /* PI Document Styles */
+        .pi-document {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            color: black;
+            padding: 40px;
+        }
+        .pi-header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .pi-company-name {
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+        .pi-company-info {
+            font-size: 12px;
+            color: #666;
+            line-height: 1.6;
+        }
+        .pi-title {
+            font-size: 20px;
+            font-weight: bold;
+            text-align: center;
+            margin: 20px 0;
+            text-decoration: underline;
+        }
+        .pi-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+        .pi-table th, .pi-table td {
+            border: 1px solid #333;
+            padding: 8px;
+            text-align: center;
+            font-size: 12px;
+        }
+        .pi-table th {
+            background-color: #f5f5f5;
+            font-weight: bold;
+        }
+        .pi-table .text-left {
+            text-align: left;
+        }
+        .pi-notes {
+            font-size: 11px;
+            line-height: 1.8;
+            margin-top: 20px;
+        }
+        .pi-notes strong {
+            font-weight: bold;
+        }
+        .pi-signature {
+            margin-top: 40px;
+            text-align: right;
+        }
+        .bank-info {
+            font-size: 10px;
+            line-height: 1.4;
+            text-align: left;
+        }
+    </style>
+</head>
+<body class="min-h-screen overflow-x-hidden">
+
+    <!-- 顶部导航 -->
+    <nav class="fixed top-0 w-full z-50 glass-panel border-b border-slate-700/50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg flex items-center justify-center text-white font-bold text-lg">A</div>
+                    <span class="text-xl font-bold gradient-text">Atunus TradePro</span>
+                    <span class="text-xs text-slate-400 ml-2 px-2 py-1 bg-slate-800 rounded-full">外贸报价系统</span>
+                </div>
+                <div class="flex items-center gap-4">
+                    <button onclick="exportData()" class="px-4 py-2 text-sm text-slate-300 hover:text-white transition-colors flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                        导出数据
+                    </button>
+                    <button onclick="clearAllData()" class="px-4 py-2 text-sm text-red-400 hover:text-red-300 transition-colors flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                        清空数据
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主内容区 -->
+    <main class="pt-24 pb-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+        
+        <!-- 标签切换 -->
+        <div class="flex space-x-1 mb-8 bg-slate-800/50 p-1 rounded-xl w-fit">
+            <button onclick="switchTab('calculator')" id="tab-calculator" class="tab-active px-6 py-2.5 rounded-lg text-sm font-medium transition-all duration-300 flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
+                价格计算器
+            </button>
+            <button onclick="switchTab('samples')" id="tab-samples" class="px-6 py-2.5 rounded-lg text-sm font-medium text-slate-400 hover:text-slate-200 transition-all duration-300 flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+                样品库 (<span id="sample-count">0</span>)
+            </button>
+        </div>
+
+        <!-- 价格计算器面板 -->
+        <div id="panel-calculator" class="slide-in">
+            
+            <!-- 模式选择 -->
+            <div class="glass-panel rounded-2xl p-6 mb-6">
+                <h3 class="text-sm font-medium text-slate-400 mb-4 uppercase tracking-wider">选择出货模式</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <button onclick="switchMode('domestic')" id="mode-domestic" class="mode-btn active p-6 rounded-xl border-2 border-slate-700 bg-slate-800/50 text-left hover:border-blue-500/50">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-lg font-semibold text-white">国内直发 (DDP)</span>
+                            <div class="w-6 h-6 rounded-full border-2 border-current flex items-center justify-center">
+                                <div class="w-3 h-3 rounded-full bg-current"></div>
+                            </div>
+                        </div>
+                        <p class="text-sm text-slate-400">出厂价 + 国内运费 + 木架费 + DDP运费(多包裹材积重) + 平台佣金</p>
+                    </button>
+                    <button onclick="switchMode('warehouse')" id="mode-warehouse" class="mode-btn p-6 rounded-xl border-2 border-slate-700 bg-slate-800/50 text-left hover:border-purple-500/50">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-lg font-semibold text-white">美国海外仓</span>
+                            <div class="w-6 h-6 rounded-full border-2 border-slate-500 flex items-center justify-center">
+                                <div class="w-3 h-3 rounded-full bg-transparent"></div>
+                            </div>
+                        </div>
+                        <p class="text-sm text-slate-400">DDP成本 + 尾程费用 + 仓库手续费 + 平台佣金</p>
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                
+                <!-- 左侧：输入区域 -->
+                <div class="lg:col-span-2 space-y-6">
+                    
+                    <!-- 基础信息 -->
+                    <div class="glass-panel rounded-2xl p-6">
+                        <h3 class="text-lg font-semibold mb-4 flex items-center gap-2 text-blue-400">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            PI 基础信息
+                        </h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-slate-400 mb-1">PI 编号</label>
+                                <input type="text" id="pi-number" placeholder="例如：PI-2024-001" class="input-field w-full px-4 py-2.5 rounded-lg text-white placeholder-slate-500 focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-400 mb-1">客户名称 (Invoice to)</label>
+                                <input type="text" id="client-name" placeholder="客户公司名称" class="input-field w-full px-4 py-2.5 rounded-lg text-white placeholder-slate-500 focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-400 mb-1">客户地址</label>
+                                <input type="text" id="client-address" placeholder="客户详细地址" class="input-field w-full px-4 py-2.5 rounded-lg text-white placeholder-slate-500 focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-400 mb-1">客户电话 (TEL)</label>
+                                <input type="text" id="client-tel" placeholder="联系电话" class="input-field w-full px-4 py-2.5 rounded-lg text-white placeholder-slate-500 focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-400 mb-1">订单号 (Order No)</label>
+                                <input type="text" id="order-number" placeholder="例如：PO-2024-001" class="input-field w-full px-4 py-2.5 rounded-lg text-white placeholder-slate-500 focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-400 mb-1">总数量 (PCS)</label>
+                                <input type="number" id="total-quantity" placeholder="100" class="input-field w-full px-4 py-2.5 rounded-lg text-white focus:outline-none" oninput="calculate()">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 产品信息 -->
+                    <div class="glass-panel rounded-2xl p-6">
+                        <h3 class="text-lg font-semibold mb-4 flex items-center gap-2 text-purple-400">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path></svg>
+                            产品信息
+                        </h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                            <div>
+                                <label class="block text-sm font-medium text-slate-400 mb-1">Model No. (型号)</label>
+                                <input type="text" id="product-model" placeholder="例如：AT-001" class="input-field w-full px-4 py-2.5 rounded-lg text-white placeholder-slate-500 focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-400 mb-1">Color (颜色)</label>
+                                <input type="text" id="product-color" placeholder="例如：Black, White" class="input-field w-full px-4 py-2.5 rounded-lg text-white placeholder-slate-500 focus:outline-none">
+                            </div>
+                        </div>
+                        <div class="mb-4">
+                            <label class="block text-sm font-medium text-slate-400 mb-1">Specification (规格描述)</label>
+                            <textarea id="product-spec" rows="2" placeholder="产品规格详细描述..." class="input-field w-full px-4 py-2.5 rounded-lg text-white placeholder-slate-500 focus:outline-none resize-none"></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-400 mb-1">MOQ (最小起订量)</label>
+                            <input type="number" id="moq" placeholder="1" value="1" class="input-field w-full px-4 py-2.5 rounded-lg text-white focus:outline-none">
+                        </div>
+                    </div>
+
+                    <!-- 国内直发模式 - 多包裹DDP运费计算 -->
+                    <div id="calc-domestic" class="calculation-mode active glass-panel rounded-2xl p-6">
+                        <h3 class="text-lg font-semibold mb-4 flex items-center gap-2 text-green-400">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
+                            国内直发成本计算 (DDP) - 多包裹
+                        </h3>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                            <div>
+                                <label class="block text-sm font-medium text-slate-400 mb-1">出厂价 (CNY/PCS)</label>
+                                <input type="number" id="d-factory-price" placeholder="0.00" step="0.01" class="input-field w-full px-4 py-2.5 rounded-lg text-white focus:outline-none" oninput="calculate()">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-400 mb-1">国内运费 (CNY)</label>
+                                <input type="number" id="d-domestic-freight" placeholder="0.00" step="0.01" class="input-field w-full px-4 py-2.5 rounded-lg text-white focus:outline-none" oninput="calculate()">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                            <div>
+                                <label class="block text-sm font-medium text-slate-400 mb-1">木架/包装费 (CNY)</label>
+                                <input type="number" id="d-crate-fee" placeholder="0.00" step="0.01" class="input-field w-full px-4 py-2.5 rounded-lg text-white focus:outline-none" oninput="calculate()">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-400 mb-1">汇率 (USD/CNY)</label>
+                                <input type="number" id="d-exchange-rate" placeholder="7.20" step="0.01" value="7.20" class="input-field w-full px-4 py-2.5 rounded-lg text-white focus:outline-none" oninput="calculate()">
+                            </div>
+                        </div>
+
+                        <!-- 多包裹运费计算 -->
+                        <div class="bg-slate-800/50 rounded-lg p-4 mb-4 border border-slate-700">
+                            <div class="flex justify-between items-center mb-4">
+                                <label class="block text-sm font-medium text-slate-300">DDP运费计算 (多包裹材积重)</label>
+                                <div class="flex gap-2">
+                                    <select id="d-volume-ratio" class="input-field px-3 py-1 rounded text-sm text-white focus:outline-none" onchange="calculate()">
+                                        <option value="5000">空运 1:5000</option>
+                                        <option value="6000" selected>海运快递 1:6000</option>
+                                        <option value="8000">海运专线 1:8000</option>
+                                    </select>
+                                    <input type="number" id="d-shipping-rate" placeholder="单价 CNY/KG" step="0.01" class="input-field px-3 py-1 rounded text-sm text-white w-32 focus:outline-none" oninput="calculate()">
+                                </div>
+                            </div>
+
+                            <!-- 包裹列表 -->
+                            <div id="packages-container" class="space-y-2 mb-4">
+                                <!-- 包裹行将通过JS动态添加 -->
+                            </div>
+
+                            <button onclick="addPackageRow()" class="w-full py-2 border-2 border-dashed border-slate-600 rounded-lg text-slate-400 hover:border-blue-500 hover:text-blue-400 transition-all text-sm flex items-center justify-center gap-2">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                                添加包裹
+                            </button>
+
+                            <!-- 运费汇总 -->
+                            <div class="mt-4 bg-slate-900/50 rounded-lg p-3 border border-slate-700">
+                                <div class="grid grid-cols-3 gap-4 text-center text-sm">
+                                    <div>
+                                        <div class="text-slate-500 text-xs mb-1">总箱数</div>
+                                        <div class="text-blue-400 font-semibold text-lg" id="total-cartons">0</div>
+                                    </div>
+                                    <div>
+                                        <div class="text-slate-500 text-xs mb-1">总计费重</div>
+                                        <div class="text-purple-400 font-semibold text-lg"><span id="total-volume-weight">0</span> KG</div>
+                                    </div>
+                                    <div>
+                                        <div class="text-slate-500 text-xs mb-1">总运费</div>
+                                        <div class="text-green-400 font-semibold text-lg" id="total-shipping-cost">¥0.00</div>
+                                    </div>
+                                </div>
+                                <div class="mt-3 pt-3 border-t border-slate-700 flex justify-between items-center text-xs text-slate-400">
+                                    <span>单件平均运费:</span>
+                                    <span class="text-green-400 font-mono text-sm" id="avg-unit-shipping">¥0.00 / $0.00</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-slate-400 mb-1">平台佣金 (%)</label>
+                                <input type="number" id="d-commission" placeholder="2" step="0.1" value="2" class="input-field w-full px-4 py-2.5 rounded-lg text-white focus:outline-none" oninput="calculate()">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-400 mb-1">目标利润率 (%)</label>
+                                <input type="number" id="d-profit-margin" placeholder="15" step="0.1" value="15" class="input-field w-full px-4 py-2.5 rounded-lg text-white focus:outline-none" oninput="calculate()">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 海外仓模式 -->
+                    <div id="calc-warehouse" class="calculation-mode glass-panel rounded-2xl p-6">
+                        <h3 class="text-lg font-semibold mb-4 flex items-center gap-2 text-purple-400">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
+                            美国海外仓成本计算
+                        </h3>
+                        
+                        <div class="bg-slate-800/50 rounded-lg p-4 mb-4 border border-slate-700">
+                            <label class="block text-sm font-medium text-purple-300 mb-3">到仓成本 (已含头程运费)</label>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs text-slate-500 mb-1">到仓成本 (USD/PCS)</label>
+                                    <input type="number" id="w-dpd-cost" placeholder="0.00" step="0.01" class="input-field w-full px-4 py-2.5 rounded-lg text-white focus:outline-none" oninput="calculate()">
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-slate-500 mb-1">汇率参考</label>
+                                    <input type="number" id="w-exchange-rate" placeholder="7.20" step="0.01" value="7.20" class="input-field w-full px-4 py-2.5 rounded-lg text-white focus:outline-none" disabled>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                            <div>
+                                <label class="block text-sm font-medium text-slate-400 mb-1">尾程运费 (USD/PCS)</label>
+                                <input type="number" id="w-last-mile" placeholder="例如：4.5" step="0.01" class="input-field w-full px-4 py-2.5 rounded-lg text-white focus:outline-none" oninput="calculate()">
+                                <p class="text-xs text-slate-500 mt-1">FedEx/UPS/USPS 等配送费用</p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-400 mb-1">仓库操作费 (USD/PCS)</label>
+                                <input type="number" id="w-warehouse-fee" placeholder="例如：1.2" step="0.01" class="input-field w-full px-4 py-2.5 rounded-lg text-white focus:outline-none" oninput="calculate()">
+                                <p class="text-xs text-slate-500 mt-1">入库、上架、拣货、打包费用</p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-slate-400 mb-1">平台佣金 (%)</label>
+                                <input type="number" id="w-commission" placeholder="2" step="0.1" value="2" class="input-field w-full px-4 py-2.5 rounded-lg text-white focus:outline-none" oninput="calculate()">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-400 mb-1">目标利润率 (%)</label>
+                                <input type="number" id="w-profit-margin" placeholder="20" step="0.1" value="20" class="input-field w-full px-4 py-2.5 rounded-lg text-white focus:outline-none" oninput="calculate()">
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- 右侧：实时计算结果 -->
+                <div class="lg:col-span-1 space-y-6">
+                    
+                    <!-- 实时报价看板 -->
+                    <div class="glass-panel rounded-2xl p-6 sticky top-24 border-t-4 border-blue-500">
+                        <div class="flex items-center justify-between mb-6">
+                            <h3 class="text-lg font-semibold text-slate-200">实时计算结果</h3>
+                            <span id="current-mode-badge" class="px-2 py-1 bg-blue-500/20 text-blue-400 text-xs rounded border border-blue-500/30">国内直发</span>
+                        </div>
+                        
+                        <div class="space-y-3 mb-6 text-sm">
+                            <div class="flex justify-between items-center py-2 border-b border-slate-700/50">
+                                <span class="text-slate-400">单件总成本</span>
+                                <span class="text-slate-200 font-mono" id="r-total-cost">$0.00</span>
+                            </div>
+                            <div class="flex justify-between items-center py-2 border-b border-slate-700/50">
+                                <span class="text-slate-400">平台佣金成本</span>
+                                <span class="text-orange-400 font-mono" id="r-commission-cost">$0.00</span>
+                            </div>
+                            <div class="flex justify-between items-center py-2 border-b border-slate-700/50">
+                                <span class="text-slate-400">目标利润</span>
+                                <span class="text-green-400 font-mono" id="r-target-profit">$0.00</span>
+                            </div>
+                        </div>
+
+                        <div class="bg-gradient-to-br from-blue-600/20 to-purple-600/20 rounded-xl p-6 border border-blue-500/30 mb-6 relative overflow-hidden">
+                            <div class="absolute top-0 right-0 w-32 h-32 bg-blue-500/10 rounded-full -mr-16 -mt-16 blur-2xl"></div>
+                            <div class="text-sm text-blue-300 mb-1">DDP PRICE (USD/PCS)</div>
+                            <div class="text-4xl font-bold text-white mb-2 tracking-tight" id="r-final-price">$0.00</div>
+                            <div class="flex justify-between text-xs text-slate-400">
+                                <span>利润率: <span id="r-margin-display" class="text-blue-400">15</span>%</span>
+                                <span id="r-total-amount" class="text-slate-300">Total: $0.00</span>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3 mb-6">
+                            <div class="bg-slate-800/50 rounded-lg p-3 text-center border border-slate-700">
+                                <div class="text-xs text-slate-400 mb-1">毛利润</div>
+                                <div class="text-green-400 font-semibold" id="r-gross-profit">$0.00</div>
+                            </div>
+                            <div class="bg-slate-800/50 rounded-lg p-3 text-center border border-slate-700">
+                                <div class="text-xs text-slate-400 mb-1">毛利率</div>
+                                <div class="text-blue-400 font-semibold" id="r-profit-percent">0%</div>
+                            </div>
+                        </div>
+
+                        <div class="space-y-3">
+                            <button onclick="saveToSamples()" class="btn-primary w-full py-3 rounded-lg font-medium text-white flex items-center justify-center gap-2 shadow-lg shadow-blue-500/25">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"></path></svg>
+                                保存到样品库
+                            </button>
+                            <button onclick="generatePI()" class="w-full py-3 rounded-lg font-medium text-slate-300 bg-slate-700/50 hover:bg-slate-700 transition-all border border-slate-600 flex items-center justify-center gap-2">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                                生成 PI 文档
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 样品库面板 -->
+        <div id="panel-samples" class="hidden slide-in">
+            <div class="glass-panel rounded-2xl p-6 mb-6">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+                    <div>
+                        <h2 class="text-xl font-bold text-white mb-1">样品库管理</h2>
+                        <p class="text-slate-400 text-sm">已保存 <span id="sample-count-header">0</span> 个报价方案</p>
+                    </div>
+                    <div class="flex gap-3">
+                        <input type="text" id="search-samples" placeholder="搜索产品名称..." class="input-field px-4 py-2 rounded-lg text-sm w-64 focus:outline-none" oninput="renderSamples()">
+                        <select id="filter-mode" class="input-field px-4 py-2 rounded-lg text-sm focus:outline-none" onchange="renderSamples()">
+                            <option value="all">全部模式</option>
+                            <option value="domestic">国内直发</option>
+                            <option value="warehouse">海外仓</option>
+                        </select>
+                        <select id="sort-samples" class="input-field px-4 py-2 rounded-lg text-sm focus:outline-none" onchange="renderSamples()">
+                            <option value="date-desc">最新优先</option>
+                            <option value="date-asc">最早优先</option>
+                            <option value="price-desc">价格从高到低</option>
+                            <option value="price-asc">价格从低到高</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="samples-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <!-- 样品卡片将在这里动态生成 -->
+                </div>
+
+                <div id="empty-state" class="hidden text-center py-16">
+                    <div class="w-24 h-24 bg-slate-800 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <svg class="w-12 h-12 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"></path></svg>
+                    </div>
+                    <p class="text-slate-400 mb-2">暂无保存的样品</p>
+                    <p class="text-slate-500 text-sm">在价格计算器中添加并保存您的第一个报价方案</p>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- PI 预览模态框 -->
+    <div id="pi-modal" class="fixed inset-0 z-50 hidden overflow-y-auto">
+        <div class="flex items-center justify-center min-h-screen px-4 py-8">
+            <div class="fixed inset-0 bg-slate-900/90 transition-opacity" onclick="closePIModal()"></div>
+            <div class="relative bg-white rounded-lg shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+                <div class="sticky top-0 bg-white border-b px-4 py-3 flex justify-between items-center z-10">
+                    <h3 class="text-lg font-semibold text-slate-800">PI 预览</h3>
+                    <button onclick="closePIModal()" class="text-slate-500 hover:text-slate-700">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    </button>
+                </div>
+                <div id="pi-content" class="p-8">
+                    <!-- PI 内容将在这里生成 -->
+                </div>
+                <div class="sticky bottom-0 bg-gray-50 px-4 py-3 border-t flex justify-end gap-3">
+                    <button onclick="downloadPDF()" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium">
+                        下载 PDF
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 提示消息 -->
+    <div id="toast" class="fixed bottom-5 right-5 transform translate-y-20 opacity-0 transition-all duration-300 z-50">
+        <div class="bg-slate-800 border border-slate-700 text-white px-6 py-3 rounded-lg shadow-2xl flex items-center gap-3">
+            <svg class="w-5 h-5 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+            <span id="toast-message">操作成功</span>
+        </div>
+    </div>
+
+    <script>
+        // 数据存储
+        let samples = JSON.parse(localStorage.getItem('atunus_samples')) || [];
+        let currentMode = 'domestic';
+        let currentCalculation = null;
+        let packageRows = []; // 存储包裹数据
+
+        // 公司信息配置
+        const companyInfo = {
+            name: 'Atunus Home Furniture',
+            address: '207, Building G, Yide E-commerce Park, Baiyun District, Guangzhou City, China',
+            manager: 'Johnson Li',
+            mobile: '+86-13059372496',
+            email: 'sales019@atunus.com',
+            bank: {
+                accountName: 'Guang Zhou Wen Jia Sheng Wang Luo Ji Shu You Xian Gong Si',
+                accountNumber: '8458896980',
+                achRouting: '026073150',
+                fedwireRouting: '026073008',
+                swift: 'CMFGUS33',
+                location: 'United States',
+                type: 'Checking',
+                bankName: 'Community Federal Savings Bank',
+                bankAddress: '89-16 Jamaica Ave',
+                city: 'Woodhaven, NY',
+                zip: '11421'
+            }
+        };
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            // 添加默认包裹行
+            addPackageRow();
+            calculate();
+        });
+
+        // 添加包裹行
+        function addPackageRow(data = null) {
+            const container = document.getElementById('packages-container');
+            const id = Date.now() + Math.random();
+            
+            const row = document.createElement('div');
+            row.className = 'package-row bg-slate-900/30 rounded-lg p-3 border border-slate-700 flex flex-wrap gap-2 items-end';
+            row.dataset.id = id;
+            
+            row.innerHTML = `
+                <div class="flex-1 min-w-[80px]">
+                    <label class="block text-xs text-slate-500 mb-1">箱数</label>
+                    <input type="number" class="package-cartons input-field w-full px-2 py-1.5 rounded text-white text-center text-sm" 
+                        placeholder="1" value="${data?.cartons || 1}" min="1" oninput="calculate()">
+                </div>
+                <div class="flex-[2] min-w-[120px]">
+                    <label class="block text-xs text-slate-500 mb-1">尺寸 L×W×H (CM)</label>
+                    <div class="flex gap-1">
+                        <input type="number" class="package-length input-field w-full px-2 py-1.5 rounded text-white text-center text-sm" 
+                            placeholder="长" value="${data?.length || ''}" oninput="calculate()">
+                        <input type="number" class="package-width input-field w-full px-2 py-1.5 rounded text-white text-center text-sm" 
+                            placeholder="宽" value="${data?.width || ''}" oninput="calculate()">
+                        <input type="number" class="package-height input-field w-full px-2 py-1.5 rounded text-white text-center text-sm" 
+                            placeholder="高" value="${data?.height || ''}" oninput="calculate()">
+                    </div>
+                </div>
+                <div class="flex-1 min-w-[80px]">
+                    <label class="block text-xs text-slate-500 mb-1">每箱件数</label>
+                    <input type="number" class="package-qty input-field w-full px-2 py-1.5 rounded text-white text-center text-sm" 
+                        placeholder="PCS" value="${data?.qtyPerCarton || ''}" oninput="calculate()">
+                </div>
+                <div class="flex-1 min-w-[100px]">
+                    <label class="block text-xs text-slate-500 mb-1">计费重/箱</label>
+                    <div class="text-sm text-blue-400 font-mono py-1.5 package-volume-weight">0.00 kg</div>
+                </div>
+                <button onclick="removePackageRow('${id}')" class="p-1.5 text-slate-500 hover:text-red-400 transition-colors mb-1">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                </button>
+            `;
+            
+            container.appendChild(row);
+            packageRows.push({ id, element: row });
+            calculate();
+        }
+
+        // 删除包裹行
+        function removePackageRow(id) {
+            if (packageRows.length <= 1) {
+                showToast('至少保留一个包裹', 'error');
+                return;
+            }
+            
+            const index = packageRows.findIndex(p => p.id == id);
+            if (index > -1) {
+                packageRows[index].element.remove();
+                packageRows.splice(index, 1);
+                calculate();
+            }
+        }
+
+        // 获取所有包裹数据
+        function getPackagesData() {
+            return packageRows.map(p => {
+                const el = p.element;
+                return {
+                    cartons: parseFloat(el.querySelector('.package-cartons').value) || 0,
+                    length: parseFloat(el.querySelector('.package-length').value) || 0,
+                    width: parseFloat(el.querySelector('.package-width').value) || 0,
+                    height: parseFloat(el.querySelector('.package-height').value) || 0,
+                    qtyPerCarton: parseFloat(el.querySelector('.package-qty').value) || 0
+                };
+            });
+        }
+
+        // 模式切换
+        function switchMode(mode) {
+            currentMode = mode;
+            
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                btn.classList.remove('active');
+                const indicator = btn.querySelector('.rounded-full div');
+                if (indicator) {
+                    indicator.classList.remove('bg-current');
+                    indicator.classList.add('bg-transparent');
+                }
+            });
+            
+            const activeBtn = document.getElementById(`mode-${mode}`);
+            activeBtn.classList.add('active');
+            const activeIndicator = activeBtn.querySelector('.rounded-full div');
+            activeIndicator.classList.add('bg-current');
+            activeIndicator.classList.remove('bg-transparent');
+
+            document.querySelectorAll('.calculation-mode').forEach(el => {
+                el.classList.remove('active');
+            });
+            document.getElementById(`calc-${mode}`).classList.add('active');
+
+            const badge = document.getElementById('current-mode-badge');
+            if (mode === 'domestic') {
+                badge.textContent = '国内直发';
+                badge.className = 'px-2 py-1 bg-blue-500/20 text-blue-400 text-xs rounded border border-blue-500/30';
+            } else {
+                badge.textContent = '海外仓';
+                badge.className = 'px-2 py-1 bg-purple-500/20 text-purple-400 text-xs rounded border border-purple-500/30';
+            }
+
+            calculate();
+        }
+
+        // 核心计算逻辑
+        function calculate() {
+            if (currentMode === 'domestic') {
+                calculateDomestic();
+            } else {
+                calculateWarehouse();
+            }
+        }
+
+        // 国内直发计算 - 多包裹版本
+        function calculateDomestic() {
+            const factoryPrice = parseFloat(document.getElementById('d-factory-price').value) || 0;
+            const totalQuantity = parseFloat(document.getElementById('total-quantity').value) || 1;
+            const domesticFreight = parseFloat(document.getElementById('d-domestic-freight').value) || 0;
+            const crateFee = parseFloat(document.getElementById('d-crate-fee').value) || 0;
+            const exchangeRate = parseFloat(document.getElementById('d-exchange-rate').value) || 7.2;
+            const shippingRate = parseFloat(document.getElementById('d-shipping-rate').value) || 0;
+            const volumeRatio = parseFloat(document.getElementById('d-volume-ratio').value) || 6000;
+            const commission = parseFloat(document.getElementById('d-commission').value) || 0;
+            const profitMargin = parseFloat(document.getElementById('d-profit-margin').value) || 0;
+
+            // 计算所有包裹
+            const packages = getPackagesData();
+            let totalCartons = 0;
+            let totalVolumeWeight = 0;
+            let totalShippingCost = 0;
+            let calculatedPackages = [];
+
+            packages.forEach((pkg, index) => {
+                // 计算单箱材积重
+                const volumeWeightPerCarton = (pkg.length * pkg.width * pkg.height) / volumeRatio;
+                const pkgTotalVolumeWeight = volumeWeightPerCarton * pkg.cartons;
+                const pkgShippingCost = pkgTotalVolumeWeight * shippingRate;
+                
+                totalCartons += pkg.cartons;
+                totalVolumeWeight += pkgTotalVolumeWeight;
+                totalShippingCost += pkgShippingCost;
+                
+                // 更新该行的计费重显示
+                const row = packageRows[index]?.element;
+                if (row) {
+                    row.querySelector('.package-volume-weight').textContent = volumeWeightPerCarton.toFixed(2) + ' kg';
+                }
+
+                calculatedPackages.push({
+                    ...pkg,
+                    volumeWeightPerCarton,
+                    pkgTotalVolumeWeight,
+                    pkgShippingCost
+                });
+            });
+
+            // 更新汇总显示
+            document.getElementById('total-cartons').textContent = totalCartons;
+            document.getElementById('total-volume-weight').textContent = totalVolumeWeight.toFixed(2);
+            document.getElementById('total-shipping-cost').textContent = '¥' + totalShippingCost.toFixed(2);
+
+            // 计算单件运费 (CNY -> USD)
+            const avgShippingPerUnitCNY = totalQuantity > 0 ? totalShippingCost / totalQuantity : 0;
+            const avgShippingPerUnitUSD = avgShippingPerUnitCNY / exchangeRate;
+            
+            document.getElementById('avg-unit-shipping').textContent = 
+                `¥${avgShippingPerUnitCNY.toFixed(2)} / $${avgShippingPerUnitUSD.toFixed(2)}`;
+
+            // 计算单件总成本
+            const otherCostPerUnit = (domesticFreight + crateFee) / totalQuantity;
+            const unitCostCNY = factoryPrice + avgShippingPerUnitCNY + otherCostPerUnit;
+            const unitCostUSD = unitCostCNY / exchangeRate;
+
+            // 计算报价
+            const costWithCommission = unitCostUSD / (1 - commission / 100);
+            const finalPrice = costWithCommission / (1 - profitMargin / 100);
+            const grossProfit = finalPrice - unitCostUSD;
+            const profitPercent = (grossProfit / finalPrice) * 100;
+            const totalAmount = finalPrice * totalQuantity;
+
+            updateResultDisplay({
+                totalCost: unitCostUSD,
+                commissionCost: finalPrice * (commission / 100),
+                targetProfit: grossProfit,
+                finalPrice: finalPrice,
+                grossProfit: grossProfit * totalQuantity,
+                profitPercent: profitPercent,
+                margin: profitMargin,
+                totalAmount: totalAmount
+            });
+
+            currentCalculation = {
+                mode: 'domestic',
+                factoryPrice,
+                totalQuantity,
+                domesticFreight,
+                crateFee,
+                exchangeRate,
+                shippingRate,
+                volumeRatio,
+                commission,
+                profitMargin,
+                packages: calculatedPackages,
+                totalCartons,
+                totalVolumeWeight,
+                totalShippingCost,
+                avgShippingPerUnitCNY,
+                avgShippingPerUnitUSD,
+                unitCostUSD,
+                finalPrice,
+                grossProfit,
+                profitPercent,
+                totalAmount
+            };
+        }
+
+        // 海外仓计算
+        function calculateWarehouse() {
+            const dpdCost = parseFloat(document.getElementById('w-dpd-cost').value) || 0;
+            const totalQuantity = parseFloat(document.getElementById('total-quantity').value) || 1;
+            const lastMile = parseFloat(document.getElementById('w-last-mile').value) || 0;
+            const warehouseFee = parseFloat(document.getElementById('w-warehouse-fee').value) || 0;
+            const commission = parseFloat(document.getElementById('w-commission').value) || 0;
+            const profitMargin = parseFloat(document.getElementById('w-profit-margin').value) || 0;
+
+            const unitCost = dpdCost + lastMile + warehouseFee;
+            const costWithCommission = unitCost / (1 - commission / 100);
+            const finalPrice = costWithCommission / (1 - profitMargin / 100);
+            const grossProfit = finalPrice - unitCost;
+            const profitPercent = (grossProfit / finalPrice) * 100;
+            const totalAmount = finalPrice * totalQuantity;
+
+            updateResultDisplay({
+                totalCost: unitCost,
+                commissionCost: finalPrice * (commission / 100),
+                targetProfit: grossProfit,
+                finalPrice: finalPrice,
+                grossProfit: grossProfit * totalQuantity,
+                profitPercent: profitPercent,
+                margin: profitMargin,
+                totalAmount: totalAmount
+            });
+
+            currentCalculation = {
+                mode: 'warehouse',
+                dpdCost,
+                totalQuantity,
+                lastMile,
+                warehouseFee,
+                commission,
+                profitMargin,
+                unitCost,
+                finalPrice,
+                grossProfit,
+                profitPercent,
+                totalAmount
+            };
+        }
+
+        // 更新显示
+        function updateResultDisplay(data) {
+            document.getElementById('r-total-cost').textContent = '$' + data.totalCost.toFixed(2);
+            document.getElementById('r-commission-cost').textContent = '$' + data.commissionCost.toFixed(2);
+            document.getElementById('r-target-profit').textContent = '$' + data.targetProfit.toFixed(2);
+            document.getElementById('r-final-price').textContent = '$' + data.finalPrice.toFixed(2);
+            document.getElementById('r-margin-display').textContent = data.margin;
+            document.getElementById('r-total-amount').textContent = 'Total: $' + data.totalAmount.toFixed(2);
+            document.getElementById('r-gross-profit').textContent = '$' + data.grossProfit.toFixed(2);
+            document.getElementById('r-profit-percent').textContent = data.profitPercent.toFixed(1) + '%';
+        }
+
+        // 保存到样品库
+        function saveToSamples() {
+            const productModel = document.getElementById('product-model').value || '未命名型号';
+            const productColor = document.getElementById('product-color').value || '';
+            const productSpec = document.getElementById('product-spec').value || '';
+            
+            if (!currentCalculation || currentCalculation.finalPrice <= 0) {
+                showToast('请先完成价格计算', 'error');
+                return;
+            }
+
+            const sample = {
+                id: Date.now(),
+                date: new Date().toISOString(),
+                piNumber: document.getElementById('pi-number').value,
+                clientName: document.getElementById('client-name').value,
+                productModel,
+                productColor,
+                productSpec,
+                moq: document.getElementById('moq').value,
+                totalQuantity: currentCalculation.totalQuantity,
+                mode: currentMode,
+                ...currentCalculation,
+                inputs: getCurrentInputs()
+            };
+
+            samples.unshift(sample);
+            localStorage.setItem('atunus_samples', JSON.stringify(samples));
+            
+            updateSampleCount();
+            showToast('已保存到样品库');
+        }
+
+        // 获取当前输入
+        function getCurrentInputs() {
+            const base = {
+                piNumber: document.getElementById('pi-number').value,
+                clientName: document.getElementById('client-name').value,
+                clientAddress: document.getElementById('client-address').value,
+                clientTel: document.getElementById('client-tel').value,
+                orderNumber: document.getElementById('order-number').value,
+                productModel: document.getElementById('product-model').value,
+                productColor: document.getElementById('product-color').value,
+                productSpec: document.getElementById('product-spec').value,
+                moq: document.getElementById('moq').value,
+                totalQuantity: document.getElementById('total-quantity').value
+            };
+
+            if (currentMode === 'domestic') {
+                return {
+                    ...base,
+                    factoryPrice: document.getElementById('d-factory-price').value,
+                    domesticFreight: document.getElementById('d-domestic-freight').value,
+                    crateFee: document.getElementById('d-crate-fee').value,
+                    exchangeRate: document.getElementById('d-exchange-rate').value,
+                    shippingRate: document.getElementById('d-shipping-rate').value,
+                    volumeRatio: document.getElementById('d-volume-ratio').value,
+                    commission: document.getElementById('d-commission').value,
+                    profitMargin: document.getElementById('d-profit-margin').value,
+                    packages: getPackagesData()
+                };
+            } else {
+                return {
+                    ...base,
+                    dpdCost: document.getElementById('w-dpd-cost').value,
+                    lastMile: document.getElementById('w-last-mile').value,
+                    warehouseFee: document.getElementById('w-warehouse-fee').value,
+                    commission: document.getElementById('w-commission').value,
+                    profitMargin: document.getElementById('w-profit-margin').value
+                };
+            }
+        }
+
+        // 加载样品
+        function loadSample(id) {
+            const sample = samples.find(s => s.id === id);
+            if (!sample) return;
+
+            switchMode(sample.mode);
+
+            document.getElementById('pi-number').value = sample.inputs.piNumber || '';
+            document.getElementById('client-name').value = sample.inputs.clientName || '';
+            document.getElementById('client-address').value = sample.inputs.clientAddress || '';
+            document.getElementById('client-tel').value = sample.inputs.clientTel || '';
+            document.getElementById('order-number').value = sample.inputs.orderNumber || '';
+            document.getElementById('product-model').value = sample.inputs.productModel || '';
+            document.getElementById('product-color').value = sample.inputs.productColor || '';
+            document.getElementById('product-spec').value = sample.inputs.productSpec || '';
+            document.getElementById('moq').value = sample.inputs.moq || '1';
+            document.getElementById('total-quantity').value = sample.inputs.totalQuantity || '';
+
+            if (sample.mode === 'domestic') {
+                document.getElementById('d-factory-price').value = sample.inputs.factoryPrice || '';
+                document.getElementById('d-domestic-freight').value = sample.inputs.domesticFreight || '';
+                document.getElementById('d-crate-fee').value = sample.inputs.crateFee || '';
+                document.getElementById('d-exchange-rate').value = sample.inputs.exchangeRate || '7.20';
+                document.getElementById('d-shipping-rate').value = sample.inputs.shippingRate || '';
+                document.getElementById('d-volume-ratio').value = sample.inputs.volumeRatio || '6000';
+                document.getElementById('d-commission').value = sample.inputs.commission || '2';
+                document.getElementById('d-profit-margin').value = sample.inputs.profitMargin || '15';
+
+                // 重建包裹行
+                document.getElementById('packages-container').innerHTML = '';
+                packageRows = [];
+                if (sample.inputs.packages && sample.inputs.packages.length > 0) {
+                    sample.inputs.packages.forEach(pkg => addPackageRow(pkg));
+                } else {
+                    addPackageRow();
+                }
+            } else {
+                document.getElementById('w-dpd-cost').value = sample.inputs.dpdCost || '';
+                document.getElementById('w-last-mile').value = sample.inputs.lastMile || '';
+                document.getElementById('w-warehouse-fee').value = sample.inputs.warehouseFee || '';
+                document.getElementById('w-commission').value = sample.inputs.commission || '2';
+                document.getElementById('w-profit-margin').value = sample.inputs.profitMargin || '20';
+            }
+
+            calculate();
+            switchTab('calculator');
+            showToast('已加载样品数据');
+        }
+
+        // 渲染样品列表
+        function renderSamples() {
+            const grid = document.getElementById('samples-grid');
+            const emptyState = document.getElementById('empty-state');
+            const searchTerm = document.getElementById('search-samples').value.toLowerCase();
+            const filterMode = document.getElementById('filter-mode').value;
+            const sortType = document.getElementById('sort-samples').value;
+
+            let filteredSamples = samples.filter(s => {
+                const matchSearch = (s.productModel || '').toLowerCase().includes(searchTerm) || 
+                                  (s.clientName || '').toLowerCase().includes(searchTerm);
+                const matchMode = filterMode === 'all' || s.mode === filterMode;
+                return matchSearch && matchMode;
+            });
+
+            filteredSamples.sort((a, b) => {
+                switch(sortType) {
+                    case 'date-desc': return new Date(b.date) - new Date(a.date);
+                    case 'date-asc': return new Date(a.date) - new Date(b.date);
+                    case 'price-desc': return b.finalPrice - a.finalPrice;
+                    case 'price-asc': return a.finalPrice - b.finalPrice;
+                    default: return 0;
+                }
+            });
+
+            if (filteredSamples.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            grid.innerHTML = filteredSamples.map(sample => `
+                <div class="sample-card glass-panel rounded-xl p-5 border border-slate-700/50 relative group" onclick="loadSample(${sample.id})">
+                    <div class="flex justify-between items-start mb-3">
+                        <div class="flex items-center gap-2">
+                            <span class="px-2 py-1 text-xs rounded ${sample.mode === 'domestic' ? 'bg-blue-500/20 text-blue-400' : 'bg-purple-500/20 text-purple-400'} border border-current">
+                                ${sample.mode === 'domestic' ? '国内直发' : '海外仓'}
+                            </span>
+                            ${sample.mode === 'domestic' && sample.totalCartons ? `<span class="text-xs text-slate-500">${sample.totalCartons}箱</span>` : ''}
+                        </div>
+                        <button onclick="deleteSample(${sample.id}, event)" class="text-slate-500 hover:text-red-400 transition-colors p-1 opacity-0 group-hover:opacity-100">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                        </button>
+                    </div>
+                    
+                    <h4 class="font-semibold text-white truncate mb-1">${sample.productModel || '未命名型号'}</h4>
+                    <p class="text-xs text-slate-400 mb-3">${sample.clientName || '无客户信息'}</p>
+                    
+                    <div class="flex items-baseline gap-1 mb-3">
+                        <span class="text-2xl font-bold ${sample.mode === 'domestic' ? 'text-blue-400' : 'text-purple-400'}">$${sample.finalPrice.toFixed(2)}</span>
+                        <span class="text-xs text-slate-500">/PCS</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2 text-xs mb-3">
+                        <div class="bg-slate-800/50 rounded px-2 py-1">
+                            <span class="text-slate-500">数量:</span>
+                            <span class="text-slate-300">${sample.totalQuantity}</span>
+                        </div>
+                        <div class="bg-slate-800/50 rounded px-2 py-1">
+                            <span class="text-slate-500">利润率:</span>
+                            <span class="text-green-400">${sample.profitMargin}%</span>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-between items-center pt-3 border-t border-slate-700/50 text-xs text-slate-500">
+                        <span>${new Date(sample.date).toLocaleDateString('zh-CN')}</span>
+                        <span class="text-slate-400">点击加载</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 删除样品
+        function deleteSample(id, event) {
+            event.stopPropagation();
+            if (confirm('确定要删除这个样品吗？')) {
+                samples = samples.filter(s => s.id !== id);
+                localStorage.setItem('atunus_samples', JSON.stringify(samples));
+                updateSampleCount();
+                renderSamples();
+                showToast('已删除');
+            }
+        }
+
+        // 生成 PI
+        function generatePI() {
+            const piNumber = document.getElementById('pi-number').value || 'PI-' + Date.now();
+            const clientName = document.getElementById('client-name').value || '';
+            const clientAddress = document.getElementById('client-address').value || '';
+            const clientTel = document.getElementById('client-tel').value || '';
+            const orderNumber = document.getElementById('order-number').value || '';
+            const productModel = document.getElementById('product-model').value || '';
+            const productColor = document.getElementById('product-color').value || '';
+            const productSpec = document.getElementById('product-spec').value || '';
+            const moq = document.getElementById('moq').value || '1';
+            const totalQuantity = document.getElementById('total-quantity').value || '1';
+            
+            if (!currentCalculation || currentCalculation.finalPrice <= 0) {
+                showToast('请先完成价格计算', 'error');
+                return;
+            }
+
+            const unitPrice = currentCalculation.finalPrice.toFixed(2);
+            const totalAmount = (currentCalculation.finalPrice * parseInt(totalQuantity)).toFixed(2);
+            const today = new Date().toLocaleDateString('en-US');
+
+            // 构建包裹详情HTML（用于备注）
+            let packagesDetail = '';
+            if (currentMode === 'domestic' && currentCalculation.packages) {
+                packagesDetail = '<br><strong>Package Details:</strong><br>';
+                currentCalculation.packages.forEach((pkg, idx) => {
+                    packagesDetail += `Box ${idx + 1}: ${pkg.cartons} cartons, ${pkg.length}×${pkg.width}×${pkg.height}cm, ${pkg.qtyPerCarton} pcs/carton (Vol: ${pkg.volumeWeightPerCarton.toFixed(2)}kg)<br>`;
+                });
+                packagesDetail += `Total: ${currentCalculation.totalCartons} cartons, ${currentCalculation.totalVolumeWeight.toFixed(2)}kg, Shipping: ¥${currentCalculation.totalShippingCost.toFixed(2)}`;
+            }
+
+            const piHTML = `
+                <div class="pi-document" id="pi-document">
+                    <div class="pi-header">
+                        <div class="pi-company-name">${companyInfo.name}</div>
+                        <div class="pi-company-name">${companyInfo.name}</div>
+                        <div class="pi-company-info">
+                            ADD: ${companyInfo.address}<br>
+                            Manager: ${companyInfo.manager} &nbsp;&nbsp; Mobile phone/Whatsapp: ${companyInfo.mobile} &nbsp;&nbsp; Email: ${companyInfo.email}
+                        </div>
+                    </div>
+
+                    <div class="pi-title">Proforma Invoice</div>
+
+                    <table style="width: 100%; margin-bottom: 20px; font-size: 12px;">
+                        <tr>
+                            <td style="width: 50%; vertical-align: top;">
+                                <strong>Invoice to:</strong> ${clientName}<br>
+                                <strong>Address:</strong> ${clientAddress}<br>
+                                <strong>TEL:</strong> ${clientTel}
+                            </td>
+                            <td style="width: 50%; vertical-align: top; text-align: right;">
+                                <strong>Order No:</strong> ${orderNumber}<br>
+                                <strong>Date:</strong> ${today}
+                            </td>
+                        </tr>
+                    </table>
+
+                    <table class="pi-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 15%;">Model No.</th>
+                                <th style="width: 10%;">Color</th>
+                                <th style="width: 35%;">Specification</th>
+                                <th style="width: 10%;">Images</th>
+                                <th style="width: 10%;">MOQ<br>SET/PC</th>
+                                <th style="width: 10%;">DDP PRICE<br>USD</th>
+                                <th style="width: 10%;">AMOUNT<br>USD</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>${productModel}</td>
+                                <td>${productColor}</td>
+                                <td class="text-left">${productSpec}</td>
+                                <td></td>
+                                <td>${moq}</td>
+                                <td>${unitPrice}</td>
+                                <td>${unitPrice}</td>
+                            </tr>
+                            <tr>
+                                <td colspan="4"></td>
+                                <td colspan="2" style="text-align: right; font-weight: bold;">Shipping cost</td>
+                                <td style="font
